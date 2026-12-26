@@ -168,9 +168,19 @@
     {{-- ══════════════════════════════════════════════════
          GRAFIK PERBANDINGAN
     ══════════════════════════════════════════════════ --}}
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-6">
-        <h4 class="text-sm font-semibold text-gray-700 mb-4">Grafik Perbandingan 2 Cabang</h4>
-        <div id="chart-gabungan"></div>
+    <div class="bg-white rounded-xl border border-gray-200 mb-6 overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-4 px-5 pt-5">
+            <div>
+                <h4 class="text-base font-semibold text-gray-800">Perbandingan Keuangan Cabang</h4>
+                <p class="text-xs text-gray-500 mt-1">Pemasukan, pengeluaran, dan laba bersih</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-600" aria-label="Legenda grafik">
+                <span class="inline-flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full bg-green-600"></i>Pemasukan</span>
+                <span class="inline-flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full bg-red-600"></i>Pengeluaran</span>
+                <span class="inline-flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full bg-amber-600"></i>Laba bersih</span>
+            </div>
+        </div>
+        <div id="chart-gabungan" wire:ignore class="px-2 pb-3" role="img" aria-label="Grafik perbandingan pemasukan, pengeluaran, dan laba bersih Jatiwaringin dan Umbulharjo"></div>
     </div>
 
     {{-- ══════════════════════════════════════════════════
@@ -380,26 +390,60 @@
 @script
 <script>
     let chartGabungan = null;
+    const formatRupiah = value => new Intl.NumberFormat('id-ID', {
+        style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
+    }).format(value);
+    const formatRupiahRingkas = value => {
+        const amount = Math.abs(value);
+        const sign = value < 0 ? '-' : '';
+        if (amount >= 1e9) return `Rp ${sign}${(amount / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M`;
+        if (amount >= 1e6) return `Rp ${sign}${(amount / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
+        if (amount >= 1e3) return `Rp ${sign}${(amount / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 })} rb`;
+        return `Rp ${sign}${amount.toLocaleString('id-ID', { maximumFractionDigits: 0 })}`;
+    };
+
+    function chartSeries(data) {
+        return [
+            { name: 'Pemasukan', type: 'area', data: [data.jatiwaringin.pemasukan, data.umbulharjo.pemasukan] },
+            { name: 'Pengeluaran', type: 'line', data: [data.jatiwaringin.pengeluaran, data.umbulharjo.pengeluaran] },
+            { name: 'Laba Bersih', type: 'line', data: [data.jatiwaringin.laba, data.umbulharjo.laba] },
+        ];
+    }
 
     function renderChartGabungan(data) {
+        const el = document.getElementById('chart-gabungan');
+        if (!el) return;
+
+        const series = chartSeries(data);
+        if (chartGabungan) {
+            chartGabungan.updateSeries(series, true);
+            return;
+        }
+
         const options = {
-            chart: { type: 'bar', height: 300, toolbar: { show: false }, fontFamily: 'inherit' },
-            series: [
-                { name: 'Pemasukan',   data: [data.jatiwaringin.pemasukan,   data.umbulharjo.pemasukan] },
-                { name: 'Pengeluaran', data: [data.jatiwaringin.pengeluaran, data.umbulharjo.pengeluaran] },
-                { name: 'Laba Bersih', data: [data.jatiwaringin.laba,        data.umbulharjo.laba] },
-            ],
+            chart: { type: 'line', height: 320, toolbar: { show: false }, fontFamily: 'inherit', animations: { speed: 350 } },
+            series,
             colors: ['#16a34a', '#dc2626', '#d97706'],
-            xaxis: { categories: ['Jatiwaringin', 'Umbulharjo'] },
-            yaxis: { labels: { formatter: val => 'Rp ' + val.toLocaleString('id-ID') } },
-            tooltip: { y: { formatter: val => 'Rp ' + val.toLocaleString('id-ID') } },
-            legend: { position: 'top' },
-            grid: { borderColor: '#f3f4f6' },
-            plotOptions: { bar: { borderRadius: 4, columnWidth: '40%' } },
+            stroke: { curve: 'straight', width: [0, 2.5, 2.5], dashArray: [0, 5, 0] },
+            fill: { type: 'solid', opacity: [0.14, 1, 1] },
+            markers: { size: [0, 5, 5], strokeWidth: 2, hover: { size: 7 } },
+            dataLabels: { enabled: false },
+            xaxis: {
+                categories: ['Jatiwaringin', 'Umbulharjo'],
+                axisBorder: { show: false },
+                axisTicks: { show: false },
+                labels: { style: { colors: '#6b7280', fontSize: '12px' } },
+            },
+            yaxis: {
+                forceNiceScale: true,
+                labels: { formatter: formatRupiahRingkas, style: { colors: '#9ca3af', fontSize: '11px' } },
+            },
+            tooltip: { shared: true, intersect: false, y: { formatter: formatRupiah } },
+            legend: { show: false },
+            grid: { borderColor: '#e5e7eb', strokeDashArray: 4, padding: { left: 12, right: 16 } },
+            noData: { text: 'Belum ada data untuk periode ini' },
         };
 
-        const el = document.getElementById('chart-gabungan');
-        if (chartGabungan) { chartGabungan.destroy(); }
         chartGabungan = new ApexCharts(el, options);
         chartGabungan.render();
     }
