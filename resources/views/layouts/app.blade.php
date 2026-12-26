@@ -131,7 +131,7 @@
                 {{-- Dashboard --}}
                 <li class="bg-white/10 rounded-xl overflow-hidden">
                     <a href="{{ route('dashboard') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 text-white hover:bg-white/20 {{ request()->routeIs('dashboard') ? 'bg-white/20' : '' }}">
+                        class="flex items-center gap-3 px-3 py-2.5 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white {{ request()->routeIs('dashboard') ? 'bg-white/20' : '' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -143,7 +143,7 @@
                 {{-- Cabang Jatiwaringin --}}
                 <li class="bg-white/10 rounded-xl overflow-hidden">
                     <button type="button"
-                        class="flex items-center justify-between w-full px-3 py-2.5 text-white hover:bg-white/20"
+                        class="flex items-center justify-between w-full px-3 py-2.5 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                         data-collapse-toggle="menu-jatiwaringin">
                         <div class="flex items-center gap-3">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,7 +166,7 @@
                 {{-- Cabang Umbulharjo --}}
                 <li class="bg-white/10 rounded-xl overflow-hidden">
                     <button type="button"
-                        class="flex items-center justify-between w-full px-3 py-2.5 text-white hover:bg-white/20"
+                        class="flex items-center justify-between w-full px-3 py-2.5 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                         data-collapse-toggle="menu-umbulharjo">
                         <div class="flex items-center gap-3">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -189,7 +189,7 @@
                 {{-- Target Omzet --}}
                 <li class="bg-white/10 rounded-xl overflow-hidden">
                     <a href="{{ route('target.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 text-white hover:bg-white/20 {{ request()->routeIs('target.index') ? 'bg-white/20' : '' }}">
+                        class="flex items-center gap-3 px-3 py-2.5 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white {{ request()->routeIs('target.index') ? 'bg-white/20' : '' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -201,7 +201,7 @@
                 {{-- Laporan Gabungan --}}
                 <li class="bg-white/10 rounded-xl overflow-hidden">
                     <a href="{{ route('laporan.gabungan') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 text-white hover:bg-white/20 {{ request()->routeIs('laporan.gabungan') ? 'bg-white/20' : '' }}">
+                        class="flex items-center gap-3 px-3 py-2.5 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white {{ request()->routeIs('laporan.gabungan') ? 'bg-white/20' : '' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -214,7 +214,7 @@
                 @role('owner')
                 <li class="bg-white/10 rounded-xl overflow-hidden">
                     <a href="{{ route('user.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 text-white hover:bg-white/20 {{ request()->routeIs('user.index') ? 'bg-white/20' : '' }}">
+                        class="flex items-center gap-3 px-3 py-2.5 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white {{ request()->routeIs('user.index') ? 'bg-white/20' : '' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -231,7 +231,7 @@
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
-                        class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-white hover:bg-white/20">
+                        class="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -249,18 +249,18 @@
 
         {{-- Topbar --}}
         <nav class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm">
-            <button data-drawer-target="sidebar" data-drawer-toggle="sidebar" type="button"
-                class="sm:hidden text-gray-500 hover:text-gray-700">
+            <button data-drawer-target="sidebar" data-drawer-toggle="sidebar" type="button" aria-label="Buka navigasi" aria-controls="sidebar"
+                class="sm:hidden text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 rounded-lg p-1">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
             <h2 class="text-gray-700 font-semibold">{{ $title ?? 'Dashboard' }}</h2>
-            <span class="text-sm text-gray-500">{{ auth()->user()->name ?? '' }}</span>
+            <span class="text-sm text-gray-500 truncate ml-4">{{ auth()->user()->name ?? '' }}</span>
         </nav>
 
         {{-- Page Content --}}
-        <main class="p-6">
+        <main id="main-content" class="p-4 sm:p-6">
             {{ $slot }}
         </main>
 
