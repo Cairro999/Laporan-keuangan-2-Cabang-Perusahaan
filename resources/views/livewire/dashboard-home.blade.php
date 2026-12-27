@@ -171,81 +171,154 @@
     </div>
 
     {{-- ══════════════════════════════════════════════════
-         GRAFIK 7 HARI TERAKHIR
+         TREN 7 HARI TERAKHIR
     ══════════════════════════════════════════════════ --}}
-    <div class="bg-white rounded-xl border border-gray-200 p-5" data-aos="fade-up">
-        <div class="flex items-center justify-between mb-4">
-            <h4 class="text-sm font-semibold text-gray-700">Tren Keuangan 7 Hari Terakhir</h4>
-            <div class="flex gap-3 text-xs text-gray-400">
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span>Pemasukan</span>
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>Pengeluaran</span>
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>Laba</span>
+    @php
+        $rp = function ($n) {
+            $a = abs((float) $n);
+            $sign = $n < 0 ? '-' : '';
+            if ($a >= 1e9) return 'Rp ' . $sign . number_format($a / 1e9, 1, ',', '.') . ' M';
+            if ($a >= 1e6) return 'Rp ' . $sign . number_format($a / 1e6, 1, ',', '.') . ' jt';
+            if ($a >= 1e3) return 'Rp ' . $sign . number_format($a / 1e3, 0, ',', '.') . ' rb';
+            return 'Rp ' . $sign . number_format($a, 0, ',', '.');
+        };
+        $niceMax = function ($max) {
+            if ($max <= 0) return 1;
+            $p = 10 ** floor(log10($max));
+            foreach ([1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10] as $m) {
+                if ($m * $p >= $max) return $m * $p;
+            }
+            return 10 * $p;
+        };
+        $rows = 10;
+        $labels = array_column($chartData, 'tanggal');
+        $series = [
+            ['key' => 'pemasukan', 'label' => 'Pemasukan', 'accent' => '#16a34a', 'higher' => true, 'values' => array_map(fn ($v) => (float) $v, array_column($chartData, 'pemasukan'))],
+            ['key' => 'pengeluaran', 'label' => 'Pengeluaran', 'accent' => '#dc2626', 'higher' => false, 'values' => array_map(fn ($v) => (float) $v, array_column($chartData, 'pengeluaran'))],
+            ['key' => 'laba', 'label' => 'Laba', 'accent' => '#d97706', 'higher' => true, 'values' => array_map(fn ($v) => (float) $v, array_column($chartData, 'laba'))],
+        ];
+        $trend = collect($series)->map(function ($s) use ($rp, $niceMax, $rows, $labels) {
+            $vals = $s['values'];
+            $top = $niceMax(max(0, max($vals)));
+            $last = $vals ? end($vals) : 0;
+            $prev = array_slice($vals, 0, -1);
+            $avg = count($prev) ? array_sum($prev) / count($prev) : 0;
+            $delta = $avg > 0 ? (($last - $avg) / $avg) * 100 : ($last > 0 ? 100 : 0);
+            $tone = abs($delta) < 0.05 ? 'flat' : (($delta > 0) === $s['higher'] ? 'good' : 'bad');
+            $s['accent'] = $s['key'] === 'laba' && $last < 0 ? '#dc2626' : $s['accent'];
+            return [
+                'key' => $s['key'],
+                'label' => $s['label'],
+                'accent' => $s['accent'],
+                'levels' => array_map(fn ($v) => $v <= 0 ? 0 : min($rows, max(1, (int) round($v / $top * $rows))), $vals),
+                'valuesFmt' => array_map($rp, $vals),
+                'yTicks' => collect([1, 0.75, 0.5, 0.25])->map(fn ($f) => ['at' => (1 - $f) * 100, 'label' => $rp($top * $f)])->all(),
+                'summary' => $rp(array_sum($vals)),
+                'delta' => ($delta > 0 ? '+' : ($delta < 0 ? '-' : '')) . number_format(abs($delta), 1, ',', '.') . '%',
+                'tone' => $tone,
+                'aria' => $s['label'] . ': ' . collect($labels)->map(fn ($l, $i) => $l . ' ' . $rp($vals[$i]))->implode(', '),
+            ];
+        })->values()->all();
+    @endphp
+    <div class="cct-root" data-aos="fade-up"
+        x-data="{
+            k: 0,
+            active: -1,
+            rows: {{ $rows }},
+            metrics: @js($trend),
+            labels: @js($labels),
+            icons: ['M4 18l5-6 4 3 7-9', 'M4 6l5 6 4-3 7 9', 'M4 7h16M4 12h10M4 17h6'],
+            m() { return this.metrics[this.k] },
+            n() { return this.m().levels.length },
+            pct() { return ((Math.max(this.active, 0) + 0.5) / this.n()) * 100 },
+            tipTop() { return Math.min(88, Math.max(12, (1 - (this.active >= 0 ? this.m().levels[this.active] : 0) / this.rows) * 100)) },
+            pick(i) { this.k = i; this.active = -1 },
+            stepPlot(e) {
+                if (e.key === 'Escape') { this.active = -1; return }
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+                e.preventDefault()
+                const s = e.key === 'ArrowRight' ? 1 : -1
+                this.active = Math.min(this.n() - 1, Math.max(0, this.active < 0 ? (s > 0 ? 0 : this.n() - 1) : this.active + s))
+            },
+            stepTabs(e) {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+                e.preventDefault()
+                this.pick((this.k + (e.key === 'ArrowRight' ? 1 : this.metrics.length - 1)) % this.metrics.length)
+            }
+        }"
+        :class="active >= 0 ? 'cct-hot' : ''"
+        :style="{ '--cct-accent': m().accent }">
+
+        <div class="cct-head">
+            <div>
+                <div class="cct-title">Tren Keuangan 7 Hari Terakhir</div>
+                <div class="cct-cap">Harian · transaksi dua cabang</div>
+            </div>
+            <span class="cct-badge" x-text="m().label"></span>
+        </div>
+
+        <div class="cct-chart">
+            <div class="cct-y" aria-hidden="true">
+                <template x-for="t in m().yTicks" :key="t.at">
+                    <span :style="{ top: t.at + '%' }" x-text="t.label"></span>
+                </template>
+            </div>
+
+            <div class="cct-plot" tabindex="0" role="img" :aria-label="m().aria"
+                @keydown="stepPlot($event)" @pointerleave="active = -1" @blur="active = -1">
+                <span class="cct-grid" style="top: 75%" aria-hidden="true"></span>
+                <span class="cct-grid" style="top: 50%" aria-hidden="true"></span>
+                <span class="cct-grid" style="top: 25%" aria-hidden="true"></span>
+                <span class="cct-grid" style="top: 0%" aria-hidden="true"></span>
+
+                <template x-for="(level, c) in m().levels" :key="m().key + c">
+                    <div class="cct-col" :class="c === active ? 'cct-act' : ''"
+                        @pointerenter="active = c" @pointerdown="active = c">
+                        <template x-for="r in rows" :key="r">
+                            <span class="cct-cell"
+                                :class="{ 'cct-on': r <= level, 'cct-cap1': r === level && level < rows }"
+                                :style="{ '--c': c, '--r': r - 1 }"></span>
+                        </template>
+                    </div>
+                </template>
+
+                <span class="cct-line" :style="{ left: pct() + '%' }" aria-hidden="true"></span>
+                <div class="cct-tip" :class="pct() > 66 ? 'cct-flipx' : ''"
+                    :style="{ left: pct() + '%', top: 'clamp(26px, ' + tipTop() + '%, calc(100% - 26px))' }" aria-live="polite">
+                    <div class="cct-tip-d" x-text="active >= 0 ? labels[active] : ''"></div>
+                    <div class="cct-tip-v"><i aria-hidden="true"></i><span x-text="active >= 0 ? m().valuesFmt[active] : ''"></span></div>
+                </div>
+            </div>
+
+            <div class="cct-x" aria-hidden="true">
+                <template x-for="(l, i) in labels" :key="l">
+                    <span :style="{ left: ((i + 0.5) / labels.length * 100) + '%' }" x-text="l"></span>
+                </template>
+                <span class="cct-pin" :style="{ left: pct() + '%' }" x-text="active >= 0 ? labels[active] : ''"></span>
             </div>
         </div>
-        <div id="chart-dashboard" role="img" aria-label="Grafik tren pemasukan, pengeluaran, dan laba tujuh hari terakhir"></div>
+
+        <div class="cct-tabs" role="tablist" aria-label="Pilih metrik" @keydown="stepTabs($event)"
+            :style="{ '--n': metrics.length, '--k': k }">
+            <span class="cct-ind" aria-hidden="true"></span>
+            <template x-for="(x, i) in metrics" :key="x.key">
+                <button type="button" role="tab" class="cct-tab"
+                    :aria-selected="i === k" :tabindex="i === k ? 0 : -1" @click="pick(i)">
+                    <span class="cct-tl">
+                        <span class="cct-ic">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path :d="icons[i % icons.length]" />
+                            </svg>
+                        </span>
+                        <span x-text="x.label"></span>
+                    </span>
+                    <span class="cct-tv" x-text="x.summary"></span>
+                    <span class="cct-td">
+                        <span :class="x.tone === 'good' ? 'cct-good' : x.tone === 'bad' ? 'cct-bad' : ''" x-text="x.delta"></span>
+                        vs rata-rata 6 hari
+                    </span>
+                </button>
+            </template>
+        </div>
     </div>
 </div>
-
-@script
-<script>
-    let chartDashboard = null;
-
-    function renderDashboardChart(data) {
-        const options = {
-            chart: {
-                type: 'area',
-                height: 280,
-                toolbar: { show: false },
-                fontFamily: 'inherit',
-            },
-            series: [
-                {
-                    name: 'Pemasukan',
-                    data: data.map(d => d.pemasukan)
-                },
-                {
-                    name: 'Pengeluaran',
-                    data: data.map(d => d.pengeluaran)
-                },
-                {
-                    name: 'Laba',
-                    data: data.map(d => d.laba)
-                },
-            ],
-            colors: ['#16a34a', '#dc2626', '#d97706'],
-            xaxis: {
-                categories: data.map(d => d.tanggal),
-                labels: { style: { fontSize: '12px' } },
-            },
-            yaxis: {
-                labels: {
-                    formatter: val => 'Rp ' + val.toLocaleString('id-ID')
-                }
-            },
-            tooltip: {
-                y: {
-                    formatter: val => 'Rp ' + val.toLocaleString('id-ID')
-                }
-            },
-            fill: {
-                type: 'gradient',
-                gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0.02 }
-            },
-            legend: { show: false }, // legenda custom di atas sudah ada
-            stroke: { curve: 'smooth', width: 2 },
-            grid: { borderColor: '#f3f4f6' },
-        };
-
-        const el = document.getElementById('chart-dashboard');
-        if (chartDashboard) { chartDashboard.destroy(); }
-        chartDashboard = new ApexCharts(el, options);
-        chartDashboard.render();
-    }
-
-    $wire.on('updateDashboardChart', ({ data }) => {
-        renderDashboardChart(data);
-    });
-
-    renderDashboardChart(@js($chartData));
-</script>
-@endscript

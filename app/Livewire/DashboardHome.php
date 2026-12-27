@@ -160,8 +160,6 @@ class DashboardHome extends Component
                 'laba'         => $totalLaba,
             ];
         })->values()->toArray();
-
-        $this->dispatch('updateDashboardChart', data: $this->chartData);
     }
 
     public function render()
